@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ZenTask — Modern To-Do List Application</title>
+  
+  <!-- SEO Meta Tags -->
+  <meta name="description" content="Manage your tasks efficiently with ZenTask - a responsive, glassmorphic To-Do list web application featuring priorities, due dates, categories, statistics, dark mode, drag-and-drop, and task search.">
+  <meta name="keywords" content="to-do list, task manager, productivity web app, vanilla javascript todo, glassmorphism design">
+  
+  <!-- Google Fonts: Poppins & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" integrity="sha512-iecdLmaskl7CVkqkXNQ/ZH/XLlvWZOJyj7Yy7tcenmpD1ypASozpmT/E0iPtmFIB46ZmdtAc9eNBvH0H/ZpiBw==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+  
+  <!-- Custom Stylesheet -->
+  <link rel="stylesheet" href="style.css">
+  
+  <!-- Canvas Confetti for celebrating task completions -->
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js" defer></script>
+  <!-- Custom JavaScript Logic -->
+  <script src="script.js" defer></script>
+</head>
+<body>
+
+  <!-- Background Animated Orbs for visual aesthetics -->
+  <div class="bg-orbs" aria-hidden="true">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+
+  <div class="app-container">
+    
+    <!-- HEADER -->
+    <header class="app-header">
+      <div class="header-left">
+        <h1 class="logo">Zen<span class="gradient-text">Task</span></h1>
+        <div class="date-greeting-container">
+          <p id="current-date" class="current-date">Sunday, July 12, 2026</p>
+          <h2 id="greeting-text" class="greeting-text">Hello, Guest!</h2>
+        </div>
+      </div>
+      
+      <div class="header-right">
+        <button id="theme-toggle" class="btn-icon" aria-label="Toggle light and dark mode" title="Toggle Theme (Ctrl + T)">
+          <i class="fa-solid fa-moon"></i>
+        </button>
+        <button id="help-toggle" class="btn-icon" aria-label="Show keyboard shortcuts" title="Keyboard Shortcuts (Alt + H)">
+          <i class="fa-solid fa-circle-question"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- MAIN APP CONTENT -->
+    <main class="app-main">
+      
+      <!-- SIDEBAR / DASHBOARD -->
+      <aside class="app-sidebar">
+        
+        <!-- Statistics Card -->
+        <div class="glass-card stats-card">
+          <h3 class="card-title"><i class="fa-solid fa-chart-simple"></i> Dashboard</h3>
+          
+          <div class="progress-ring-container">
+            <div class="progress-bar-wrapper">
+              <div class="progress-radial-placeholder">
+                <span id="completion-percentage">0%</span>
+                <span class="completion-label">Completed</span>
+              </div>
+              <!-- SVG Radial Progress Bar -->
+              <svg class="progress-ring" width="120" height="120">
+                <circle class="progress-ring__circle-bg" stroke="rgba(255,255,255,0.06)" stroke-width="8" fill="transparent" r="50" cx="60" cy="60"/>
+                <circle id="progress-circle" class="progress-ring__circle" stroke="url(#statsGrad)" stroke-width="8" stroke-dasharray="314.16" stroke-dashoffset="314.16" stroke-linecap="round" fill="transparent" r="50" cx="60" cy="60"/>
+                <defs>
+                  <linearGradient id="statsGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#7B61FF" />
+                    <stop offset="100%" stop-color="#61DAFB" />
+                  </linearGradient>
+                </defs>
+              </svg>
+            </div>
+          </div>
+
+          <div class="stats-grid">
+            <div class="stat-item" id="stat-total-wrapper">
+              <span class="stat-value" id="stat-total">0</span>
+              <span class="stat-label"><i class="fa-solid fa-list-check"></i> Total</span>
+            </div>
+            <div class="stat-item" id="stat-completed-wrapper">
+              <span class="stat-value text-success" id="stat-completed">0</span>
+              <span class="stat-label"><i class="fa-solid fa-circle-check"></i> Completed</span>
+            </div>
+            <div class="stat-item" id="stat-pending-wrapper">
+              <span class="stat-value text-primary" id="stat-pending">0</span>
+              <span class="stat-label"><i class="fa-solid fa-clock"></i> Pending</span>
+            </div>
+            <div class="stat-item" id="stat-overdue-wrapper">
+              <span class="stat-value text-danger" id="stat-overdue">0</span>
+              <span class="stat-label"><i class="fa-solid fa-triangle-exclamation"></i> Overdue</span>
+            </div>
+          </div>
+
+          <!-- Linear progress bar fallback / extra visualization -->
+          <div class="linear-progress-container">
+            <div class="linear-progress-bar" id="linear-progress-bar" style="width: 0%;"></div>
+          </div>
+        </div>
+
+        <!-- Quick Categories Summary -->
+        <div class="glass-card categories-card">
+          <h3 class="card-title"><i class="fa-solid fa-tags"></i> Categories</h3>
+          <ul class="category-summary-list" id="category-summary-list">
+            <!-- Dynamic Category stats loaded here -->
+            <li class="cat-summary-item" data-category="Personal">
+              <span class="cat-badge dot-personal"></span> Personal
+              <span class="cat-count" id="count-personal">0</span>
+            </li>
+            <li class="cat-summary-item" data-category="Work">
+              <span class="cat-badge dot-work"></span> Work
+              <span class="cat-count" id="count-work">0</span>
+            </li>
+            <li class="cat-summary-item" data-category="Study">
+              <span class="cat-badge dot-study"></span> Study
+              <span class="cat-count" id="count-study">0</span>
+            </li>
+            <li class="cat-summary-item" data-category="Shopping">
+              <span class="cat-badge dot-shopping"></span> Shopping
+              <span class="cat-count" id="count-shopping">0</span>
+            </li>
+            <li class="cat-summary-item" data-category="Health">
+              <span class="cat-badge dot-health"></span> Health
+              <span class="cat-count" id="count-health">0</span>
+            </li>
+            <li class="cat-summary-item" data-category="Others">
+              <span class="cat-badge dot-others"></span> Others
+              <span class="cat-count" id="count-others">0</span>
+            </li>
+          </ul>
+        </div>
+      </aside>
+
+      <!-- MAIN WORKSPACE -->
+      <section class="app-workspace">
+        
+        <!-- Task Creation Card -->
+        <div class="glass-card input-card">
+          <form id="task-form">
+            <div class="input-row-main">
+              <input type="text" id="task-input" placeholder="What needs to be done? (Enter to add, Double-click to edit existing)" required autocomplete="off" aria-label="Task content">
+              <button type="submit" id="add-task-btn" class="btn btn-primary" aria-label="Add new task">
+                <i class="fa-solid fa-plus"></i> <span>Add Task</span>
+              </button>
+            </div>
+            
+            <div class="input-row-metadata">
+              <!-- Category Selector -->
+              <div class="meta-field">
+                <label for="task-category"><i class="fa-solid fa-tag"></i> Category</label>
+                <select id="task-category" class="custom-select">
+                  <option value="Personal">Personal</option>
+                  <option value="Work">Work</option>
+                  <option value="Study">Study</option>
+                  <option value="Shopping">Shopping</option>
+                  <option value="Health">Health</option>
+                  <option value="Others" selected>Others</option>
+                </select>
+              </div>
+
+              <!-- Priority Selector -->
+              <div class="meta-field">
+                <label for="task-priority"><i class="fa-solid fa-triangle-exclamation"></i> Priority</label>
+                <select id="task-priority" class="custom-select">
+                  <option value="Low">Low</option>
+                  <option value="Medium" selected>Medium</option>
+                  <option value="High">High</option>
+                </select>
+              </div>
+
+              <!-- Due Date -->
+              <div class="meta-field">
+                <label for="task-due-date"><i class="fa-regular fa-calendar"></i> Due Date</label>
+                <input type="date" id="task-due-date" class="custom-input">
+              </div>
+
+              <!-- Due Time -->
+              <div class="meta-field">
+                <label for="task-due-time"><i class="fa-regular fa-clock"></i> Due Time</label>
+                <input type="time" id="task-due-time" class="custom-input">
+              </div>
+            </div>
+          </form>
+        </div>
+
+        <!-- Task List Filters and Settings Card -->
+        <div class="glass-card list-controls-card">
+          
+          <!-- Live Search -->
+          <div class="search-box">
+            <i class="fa-solid fa-magnifying-glass search-icon"></i>
+            <input type="text" id="search-input" placeholder="Search tasks... (Ctrl + /)" aria-label="Search tasks">
+            <button id="clear-search-btn" class="clear-search-btn" aria-label="Clear search input" style="display: none;">
+              <i class="fa-solid fa-circle-xmark"></i>
+            </button>
+          </div>
+
+          <!-- Filters Section -->
+          <div class="filters-row">
+            <!-- Category Filter -->
+            <div class="filter-group">
+              <select id="filter-category" class="filter-select" aria-label="Filter by Category">
+                <option value="all">All Categories</option>
+                <option value="Personal">Personal</option>
+                <option value="Work">Work</option>
+                <option value="Study">Study</option>
+                <option value="Shopping">Shopping</option>
+                <option value="Health">Health</option>
+                <option value="Others">Others</option>
+              </select>
+            </div>
+
+            <!-- Priority Filter -->
+            <div class="filter-group">
+              <select id="filter-priority" class="filter-select" aria-label="Filter by Priority">
+                <option value="all">All Priorities</option>
+                <option value="High">High Priority</option>
+                <option value="Medium">Medium Priority</option>
+                <option value="Low">Low Priority</option>
+              </select>
+            </div>
+
+            <!-- Status Filter -->
+            <div class="filter-group">
+              <select id="filter-status" class="filter-select" aria-label="Filter by Status">
+                <option value="all">All Tasks</option>
+                <option value="pending">Pending</option>
+                <option value="completed">Completed</option>
+                <option value="pinned">Pinned</option>
+                <option value="favorite">Starred</option>
+              </select>
+            </div>
+
+            <!-- Sorting selector -->
+            <div class="filter-group">
+              <select id="sort-by" class="filter-select" aria-label="Sort tasks">
+                <option value="newest">Newest First</option>
+                <option value="oldest">Oldest First</option>
+                <option value="alphabetical">Alphabetical (A-Z)</option>
+                <option value="dueDate">Due Date</option>
+                <option value="priority">Priority Level</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Utility Controls -->
+          <div class="utility-actions">
+            <div class="data-actions">
+              <button id="export-tasks-btn" class="btn-subtle" title="Export tasks to JSON">
+                <i class="fa-solid fa-file-export"></i> <span>Export</span>
+              </button>
+              <button id="import-tasks-btn" class="btn-subtle" title="Import tasks from JSON">
+                <i class="fa-solid fa-file-import"></i> <span>Import</span>
+              </button>
+              <!-- Hidden File Input for import -->
+              <input type="file" id="import-file-input" accept=".json" style="display: none;">
+            </div>
+
+            <div class="bulk-actions">
+              <button id="clear-completed-btn" class="btn-subtle text-warning" title="Clear all completed tasks (Alt + C)">
+                <i class="fa-solid fa-trash-arrow-up"></i> <span>Clear Completed</span>
+              </button>
+              <button id="delete-all-btn" class="btn-subtle text-danger" title="Delete all tasks in the list">
+                <i class="fa-solid fa-trash-can"></i> <span>Delete All</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Task List Area -->
+        <div class="task-list-wrapper">
+          <ul id="task-list" class="task-list" aria-label="To-Do list tasks">
+            <!-- Dynamically populated via script.js -->
+          </ul>
+
+          <!-- Empty State -->
+          <div id="empty-state" class="empty-state" style="display: none;">
+            <div class="empty-state-svg-wrapper">
+              <img src="assets/images/empty_state.svg" alt="No tasks pending illustration" class="empty-illustration">
+            </div>
+            <p id="empty-state-text">No tasks yet. Start by adding your first task!</p>
+          </div>
+        </div>
+        
+      </section>
+    </main>
+  </div>
+
+  <!-- TOAST NOTIFICATIONS CONTAINER -->
+  <div id="toast-container" class="toast-container" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- CONFIRMATION MODAL (DELETE ALL / CONFIRM RESET) -->
+  <div id="confirm-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modal-title" class="modal-card-title"><i class="fa-solid fa-triangle-exclamation text-danger"></i> Clear All Tasks?</h3>
+        <button class="modal-close btn-icon" aria-label="Close modal"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="modal-body">
+        <p>Are you sure you want to permanently delete all tasks? This action is irreversible and will remove all saved tasks, history, and statistics.</p>
+      </div>
+      <div class="modal-footer">
+        <button id="modal-cancel-btn" class="btn btn-secondary">Cancel</button>
+        <button id="modal-confirm-btn" class="btn btn-danger">Yes, Delete All</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- HELP & KEYBOARD SHORTCUTS MODAL -->
+  <div id="help-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="help-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="help-modal-title" class="modal-card-title"><i class="fa-solid fa-keyboard"></i> Keyboard Shortcuts</h3>
+        <button class="modal-close btn-icon" aria-label="Close modal"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="modal-body">
+        <table class="shortcuts-table">
+          <thead>
+            <tr>
+              <th>Action</th>
+              <th>Shortcut</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Focus Task Input</td>
+              <td><kbd>Ctrl</kbd> + <kbd>I</kbd> or <kbd>Ctrl</kbd> + <kbd>N</kbd></td>
+            </tr>
+            <tr>
+              <td>Focus Search Box</td>
+              <td><kbd>Ctrl</kbd> + <kbd>/</kbd></td>
+            </tr>
+            <tr>
+              <td>Toggle Light/Dark Theme</td>
+              <td><kbd>Ctrl</kbd> + <kbd>T</kbd></td>
+            </tr>
+            <tr>
+              <td>Clear Completed Tasks</td>
+              <td><kbd>Alt</kbd> + <kbd>C</kbd></td>
+            </tr>
+            <tr>
+              <td>Show Shortcuts Help</td>
+              <td><kbd>Alt</kbd> + <kbd>H</kbd> or <kbd>?</kbd></td>
+            </tr>
+            <tr>
+              <td>Close Modals</td>
+              <td><kbd>Esc</kbd></td>
+            </tr>
+            <tr>
+              <td>Add/Save Task</td>
+              <td><kbd>Enter</kbd> (when input is focused)</td>
+            </tr>
+            <tr>
+              <td>Edit Task Inline</td>
+              <td>Double-click on task text</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="modal-footer">
+        <button id="help-close-btn" class="btn btn-primary">Got it</button>
+      </div>
+    </div>
+  </div>
+
+</body>
+</html>
